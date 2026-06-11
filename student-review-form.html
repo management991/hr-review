@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Certification — Process Review</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --line:#e3e8f0; --ink:#1c2531; --muted:#697a8d;
+    --navy:#1f3864; --blue:#2e5496; --accent:#2e5496; --yellow:#fff8e6; --yline:#f0d98a;
+    --ok:#10b981; --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+       background:var(--bg); color:var(--ink); line-height:1.55}
+  .wrap{max-width:780px; margin:0 auto; padding:24px 18px 80px}
+  .top{background:linear-gradient(135deg,var(--navy),var(--blue)); color:#fff;
+       border-radius:var(--r); padding:26px 26px; margin-bottom:20px}
+  .top h1{font-size:21px; letter-spacing:-.3px}
+  .top p{font-size:13.5px; opacity:.9; margin-top:6px}
+
+  .tabs{display:flex; gap:8px; margin-bottom:18px}
+  .tabs button{flex:1; background:var(--card); border:1px solid var(--line); color:var(--muted);
+    padding:11px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit}
+  .tabs button.on{background:var(--navy); color:#fff; border-color:var(--navy)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+        padding:22px; margin-bottom:16px}
+  .card h2{font-size:14px; text-transform:uppercase; letter-spacing:.5px; color:var(--blue);
+           margin-bottom:14px; padding-bottom:8px; border-bottom:2px solid var(--line)}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .field{margin-bottom:12px}
+  .field.full{grid-column:1 / -1}
+  label{display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px}
+  .req::after{content:" *"; color:#e05c5c}
+  input,select,textarea{width:100%; background:#fff; border:1px solid var(--line); color:var(--ink);
+    border-radius:9px; padding:10px 12px; font-size:14px; font-family:inherit}
+  textarea{min-height:72px; resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(46,84,150,.12)}
+  .q{background:var(--yellow); border:1px solid var(--yline); border-radius:10px; padding:13px; margin-bottom:12px}
+  .q label{color:#7a5c00}
+
+  .btn{background:var(--navy); color:#fff; border:none; border-radius:10px; padding:14px;
+       font-size:15px; font-weight:600; cursor:pointer; width:100%; transition:filter .15s}
+  .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.6; cursor:default}
+  .note{font-size:12.5px; color:var(--muted); margin-top:14px; line-height:1.5}
+  .msg{padding:12px; border-radius:10px; font-size:14px; margin-top:12px; display:none}
+  .msg.ok{background:#e7f8f0; color:#0a7048; display:block}
+  .msg.err{background:#fdecec; color:#b42318; display:block}
+
+  /* submissions view */
+  .toolbar{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+  .toolbar input{flex:1; min-width:160px}
+  .count{font-size:13px; color:var(--muted); padding:9px 4px}
+  .sub{background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow:hidden}
+  .sub-head{display:flex; align-items:center; gap:10px; padding:13px 16px; cursor:pointer; background:#fafbfd}
+  .sub-head .nm{font-weight:600; font-size:15px}
+  .sub-head .meta{font-size:12px; color:var(--muted)}
+  .sub-head .by{margin-left:auto; font-size:12px; color:var(--muted); text-align:right}
+  .sub-body{padding:4px 16px 16px; display:none}
+  .sub.open .sub-body{display:block}
+  .sub.open .chev{transform:rotate(90deg)}
+  .chev{color:var(--muted); transition:transform .2s}
+  .qa{padding:9px 0; border-top:1px solid var(--line)}
+  .qa .ql{font-size:12px; color:var(--blue); font-weight:600; margin-bottom:2px}
+  .qa .av{font-size:14px; white-space:pre-wrap}
+  .empty{text-align:center; color:var(--muted); padding:46px 20px}
+  @media(max-width:600px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Student Certification — Process Review</h1>
+    <p>For every certified student: appreciate the success, identify any delay, and improve the process. Not to blame anyone — to strengthen the system.</p>
+  </div>
+
+  <div class="tabs">
+    <button id="tabForm" class="on" onclick="showTab('form')">Submit a review</button>
+    <button id="tabView" onclick="showTab('view')">View all reviews</button>
+  </div>
+
+  <!-- FORM -->
+  <div id="formView">
+    <div class="card">
+      <h2>Candidate Details</h2>
+      <div class="grid">
+        <div class="field"><label class="req">Student Name</label><input id="student_name"></div>
+        <div class="field"><label>Branch</label><input id="branch"></div>
+        <div class="field"><label>Course</label><input id="course" placeholder="e.g. AMCT"></div>
+        <div class="field"><label>Score</label><input id="score" placeholder="e.g. 89%"></div>
+        <div class="field"><label>Date of Joining</label><input id="doj" placeholder="DD/MM/YYYY"></div>
+        <div class="field"><label>Date Cleared</label><input id="date_cleared" placeholder="e.g. June 2026"></div>
+        <div class="field"><label>Trainer(s)</label><input id="trainer"></div>
+        <div class="field"><label>Qualification</label><input id="qualification"></div>
+        <div class="field"><label>HR (assigned)</label><input id="hr_name"></div>
+        <div class="field"><label>Time Taken</label><input id="months_taken" placeholder="e.g. 8 months"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Process Review</h2>
+      <div class="q"><label>1. What were the gaps or flaws in this student's journey?</label>
+        <textarea id="q_gaps"></textarea></div>
+      <div class="q"><label>2. Why did the process take longer than the expected 3–4 months?</label>
+        <textarea id="q_why_delay"></textarea></div>
+      <div class="q"><label>3. Which side did the delay come from?</label>
+        <select id="q_responsible">
+          <option value="">— Select —</option>
+          <option>Student side</option><option>Training side</option>
+          <option>HR follow-up side</option><option>Exam booking side</option>
+          <option>Branch coordination side</option><option>Multiple sides</option>
+          <option>No delay / On time</option>
+        </select></div>
+      <div class="q"><label>4. Was the student properly tracked every month?</label>
+        <textarea id="q_tracked"></textarea></div>
+      <div class="q"><label>5. Were reminders, follow-ups, mock exams, and exam-readiness reviews done on time?</label>
+        <textarea id="q_followups"></textarea></div>
+      <div class="q"><label>6. What corrective action can prevent this with other students?</label>
+        <textarea id="q_corrective"></textarea></div>
+    </div>
+
+    <div class="card">
+      <h2>Submitted By</h2>
+      <div class="field full"><label class="req">Your Name (HR)</label><input id="submitted_by" placeholder="Your name"></div>
+      <button class="btn" id="submitBtn" onclick="submitReview()">Submit Review</button>
+      <div class="msg" id="formMsg"></div>
+      <div class="note">Your entry is saved instantly and visible to the leadership team. You cannot edit after submitting, so please review before sending.</div>
+    </div>
+  </div>
+
+  <!-- VIEW -->
+  <div id="listView" style="display:none">
+    <div class="toolbar">
+      <input id="search" placeholder="Search by student, HR, branch…" oninput="renderList()">
+      <span class="count" id="count"></span>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://xymgnsipsdkmqrlrihbe.supabase.co';
+const SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5bWduc2lwc2RrbXFybHJpaGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwMzQyNjEsImV4cCI6MjA5NjYxMDI2MX0.mxZz6H0S8V6syCSROVNL63pyk2VKCD3twgmOtZTxBxA';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
+const $=id=>document.getElementById(id);
+let REVIEWS=[];
+
+function showTab(t){
+  const f=t==='form';
+  $('formView').style.display=f?'block':'none';
+  $('listView').style.display=f?'none':'block';
+  $('tabForm').classList.toggle('on',f);
+  $('tabView').classList.toggle('on',!f);
+  if(!f) loadReviews();
+}
+
+function uid(){return 'rev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+
+async function submitReview(){
+  const name=$('student_name').value.trim();
+  const by=$('submitted_by').value.trim();
+  const msg=$('formMsg'); msg.className='msg'; msg.textContent='';
+  if(!name||!by){ msg.className='msg err'; msg.textContent='Please fill Student Name and Your Name.'; return; }
+  const row={
+    id:uid(),
+    student_name:name, branch:$('branch').value.trim(), course:$('course').value.trim(),
+    doj:$('doj').value.trim(), trainer:$('trainer').value.trim(), hr_name:$('hr_name').value.trim(),
+    score:$('score').value.trim(), qualification:$('qualification').value.trim(),
+    date_cleared:$('date_cleared').value.trim(), months_taken:$('months_taken').value.trim(),
+    q_gaps:$('q_gaps').value.trim(), q_why_delay:$('q_why_delay').value.trim(),
+    q_responsible:$('q_responsible').value, q_tracked:$('q_tracked').value.trim(),
+    q_followups:$('q_followups').value.trim(), q_corrective:$('q_corrective').value.trim(),
+    submitted_by:by
+  };
+  $('submitBtn').disabled=true; $('submitBtn').textContent='Submitting…';
+  const {error}=await sb.from('student_reviews').insert(row);
+  $('submitBtn').disabled=false; $('submitBtn').textContent='Submit Review';
+  if(error){ msg.className='msg err'; msg.textContent='Could not submit: '+error.message; return; }
+  msg.className='msg ok'; msg.textContent='✓ Review submitted. Thank you, '+by+'.';
+  ['student_name','branch','course','score','doj','date_cleared','trainer','qualification','hr_name','months_taken','q_gaps','q_why_delay','q_tracked','q_followups','q_corrective','submitted_by'].forEach(i=>$(i).value='');
+  $('q_responsible').value='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function loadReviews(){
+  const {data,error}=await sb.from('student_reviews').select('*').order('created_at',{ascending:false});
+  if(error){ $('list').innerHTML='<div class="empty">Could not load reviews.</div>'; return; }
+  REVIEWS=data||[]; renderList();
+}
+
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function renderList(){
+  const term=$('search').value.toLowerCase();
+  const rows=REVIEWS.filter(r=>!term||
+    (r.student_name+' '+r.submitted_by+' '+(r.branch||'')).toLowerCase().includes(term));
+  $('count').textContent=rows.length+' review'+(rows.length!==1?'s':'');
+  const L=$('list');
+  if(rows.length===0){ L.innerHTML='<div class="empty">No reviews yet. Submitted reviews will appear here.</div>'; return; }
+  L.innerHTML='';
+  rows.forEach(r=>{
+    const d=new Date(r.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    const el=document.createElement('div'); el.className='sub';
+    const qa=[
+      ['Gaps / flaws',r.q_gaps],['Why the delay',r.q_why_delay],
+      ['Delay came from',r.q_responsible],['Tracked monthly?',r.q_tracked],
+      ['Follow-ups / mocks on time?',r.q_followups],['Corrective action',r.q_corrective]
+    ].filter(x=>x[1]).map(x=>`<div class="qa"><div class="ql">${x[0]}</div><div class="av">${esc(x[1])}</div></div>`).join('');
+    el.innerHTML=`
+      <div class="sub-head">
+        <span class="chev">▸</span>
+        <div>
+          <div class="nm">${esc(r.student_name)} <span class="meta">${r.score?'· '+esc(r.score):''}</span></div>
+          <div class="meta">${esc(r.branch||'')} ${r.course?'· '+esc(r.course):''} ${r.months_taken?'· took '+esc(r.months_taken):''}</div>
+        </div>
+        <div class="by">by ${esc(r.submitted_by||'—')}<br>${d}</div>
+      </div>
+      <div class="sub-body">${qa||'<div class="qa"><div class="av">No answers entered.</div></div>'}</div>`;
+    el.querySelector('.sub-head').onclick=()=>el.classList.toggle('open');
+    L.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
